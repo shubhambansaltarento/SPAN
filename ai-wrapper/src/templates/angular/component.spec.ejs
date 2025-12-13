@@ -1,0 +1,101 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ReactiveFormsModule } from '@angular/forms';
+import { <%= className %>Component } from './<%= componentName %>.component';
+
+describe('<%= className %>Component', () => {
+let component: <%= className %>Component;
+let fixture: ComponentFixture<<%= className %>Component>;
+
+    beforeEach(async () => {
+    await TestBed.configureTestingModule({
+    imports: [ReactiveFormsModule, <%= className %>Component]
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(<%= className %>Component);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    });
+
+    it('should create', () => {
+    expect(component).toBeTruthy();
+    });
+
+    it('should initialize the form', () => {
+    expect(component.form).toBeTruthy();
+    <%_ schema.fields.forEach(function(field) { _%>
+    expect(component.form.get('<%= field.name %>')).toBeTruthy();
+    <%_ }); _%>
+    });
+
+    <%_ const requiredFields = schema.fields.filter(f => f.required); _%>
+    <%_ if (requiredFields.length > 0) { _%>
+    it('should have validation errors for required fields when empty', () => {
+    <%_ requiredFields.forEach(function(field) { _%>
+    const control = component.form.get('<%= field.name %>');
+    control?.setValue('');
+    control?.markAsTouched();
+    expect(control?.hasError('required')).toBeTruthy();
+    <%_ }); _%>
+    });
+    <%_ } _%>
+
+    it('should emit formSubmit when form is valid and submitted', () => {
+    spyOn(component.formSubmit, 'emit');
+
+    // Fill required fields
+    <%_ schema.fields.filter(f => f.required).forEach(function(field) { _%>
+    <%_ if (field.type === 'checkbox') { _%>
+    component.form.get('<%= field.name %>')?.setValue(true);
+    <%_ } else if (field.type === 'number') { _%>
+    component.form.get('<%= field.name %>')?.setValue(42);
+    <%_ } else if (field.type === 'email') { _%>
+    component.form.get('<%= field.name %>')?.setValue('test@example.com');
+    <%_ } else { _%>
+    component.form.get('<%= field.name %>')?.setValue('test value');
+    <%_ } _%>
+    <%_ }); _%>
+
+    component.onSubmit();
+
+    expect(component.formSubmit.emit).toHaveBeenCalled();
+    });
+
+    it('should not emit formSubmit when form is invalid', () => {
+    spyOn(component.formSubmit, 'emit');
+
+    // Leave required fields empty
+    component.onSubmit();
+
+    expect(component.formSubmit.emit).not.toHaveBeenCalled();
+    });
+
+    it('should emit formCancel when cancel is clicked', () => {
+    spyOn(component.formCancel, 'emit');
+
+    component.onCancel();
+
+    expect(component.formCancel.emit).toHaveBeenCalled();
+    });
+
+    it('should load initial data', () => {
+    const initialData = {
+    <%_ schema.fields.slice(0, 2).forEach(function(field) { _%>
+    <%_ if (field.type === 'checkbox') { _%>
+    <%= field.name %>: true,
+    <%_ } else if (field.type === 'number') { _%>
+    <%= field.name %>: 100,
+    <%_ } else { _%>
+    <%= field.name %>: 'initial',
+    <%_ } _%>
+    <%_ }); _%>
+    };
+
+    component.initialData = initialData;
+    component.ngOnInit();
+
+    <%_ const firstField = schema.fields[0]; _%>
+    <%_ if (firstField) { _%>
+    expect(component.form.get('<%= firstField.name %>')?.value).toBe(initialData.<%= firstField.name %>);
+    <%_ } _%>
+    });
+    });

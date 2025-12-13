@@ -1,0 +1,192 @@
+import React from 'react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import '@testing-library/jest-dom';
+import <%= componentName %> from './<%= componentName %>';
+
+describe('<%= componentName %>', () => {
+const mockOnSubmit = jest.fn();
+const mockOnCancel = jest.fn();
+
+beforeEach(() => {
+jest.clearAllMocks();
+});
+
+describe('Rendering', () => {
+it('renders the form with all fields', () => {
+render(
+<<%= componentName %> onSubmit={mockOnSubmit} />);
+
+expect(screen.getByRole('form') || screen.getByRole('button', { name: /submit/i })).toBeInTheDocument();
+<%_ schema.fields.slice(0, 5).forEach(function(field) { _%>
+<%_ if (field.type !== 'checkbox') { _%>
+expect(screen.getByLabelText(/<%= (field.label || field.name).toLowerCase() %>/i)).toBeInTheDocument();
+<%_ } _%>
+<%_ }); _%>
+});
+
+it('renders submit button', () => {
+render(
+<<%= componentName %> onSubmit={mockOnSubmit} />);
+expect(screen.getByRole('button', { name: /submit/i })).toBeInTheDocument();
+});
+
+<%_ if ((schema.actions || []).includes('cancel')) { _%>
+it('renders cancel button', () => {
+render(
+<<%= componentName %> onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+expect(screen.getByRole('button', { name: /cancel/i })).toBeInTheDocument();
+});
+<%_ } _%>
+
+it('applies custom className', () => {
+const { container } = render(
+<<%= componentName %> onSubmit={mockOnSubmit} className="custom-class" />
+);
+expect(container.querySelector('.custom-class')).toBeInTheDocument();
+});
+});
+
+describe('Initial Data', () => {
+it('initializes form with provided data', () => {
+const initialData = {
+<%_ schema.fields.slice(0, 2).forEach(function(field) { _%>
+<%_ if (field.type === 'checkbox') { _%>
+<%= field.name %>: true,
+<%_ } else if (field.type === 'number') { _%>
+<%= field.name %>: 42,
+<%_ } else { _%>
+<%= field.name %>: 'test value',
+<%_ } _%>
+<%_ }); _%>
+};
+
+render(
+<<%= componentName %> onSubmit={mockOnSubmit} initialData={initialData} />);
+
+<%_ const firstTextField = schema.fields.find(f => !['checkbox', 'radio', 'file'].includes(f.type)); _%>
+<%_ if (firstTextField) { _%>
+// Check initial value is set
+const input = screen.getByLabelText(/<%= (firstTextField.label || firstTextField.name).toLowerCase() %>/i);
+expect(input).toHaveValue(<%= firstTextField.type === 'number' ? '42' : "'test value'" %>);
+<%_ } _%>
+});
+});
+
+describe('Validation', () => {
+<%_ const requiredFields = schema.fields.filter(f => f.required); _%>
+<%_ if (requiredFields.length > 0) { _%>
+it('shows validation errors for empty required fields', async () => {
+render(
+<<%= componentName %> onSubmit={mockOnSubmit} />);
+
+const submitButton = screen.getByRole('button', { name: /submit/i });
+fireEvent.click(submitButton);
+
+await waitFor(() => {
+expect(mockOnSubmit).not.toHaveBeenCalled();
+});
+});
+<%_ } _%>
+
+<%_ const emailField = schema.fields.find(f => f.type === 'email'); _%>
+<%_ if (emailField) { _%>
+it('validates email format', async () => {
+const user = userEvent.setup();
+render(
+<<%= componentName %> onSubmit={mockOnSubmit} />);
+
+const emailInput = screen.getByLabelText(/<%= (emailField.label || 'email').toLowerCase() %>/i);
+await user.type(emailInput, 'invalid-email');
+
+const submitButton = screen.getByRole('button', { name: /submit/i });
+await user.click(submitButton);
+
+await waitFor(() => {
+expect(screen.getByText(/invalid email/i)).toBeInTheDocument();
+});
+});
+<%_ } _%>
+});
+
+describe('Form Submission', () => {
+it('calls onSubmit with form data when valid', async () => {
+const user = userEvent.setup();
+render(
+<<%= componentName %> onSubmit={mockOnSubmit} />);
+
+<%_ schema.fields.filter(f => f.required).forEach(function(field) { _%>
+<%_ if (field.type === 'checkbox') { _%>
+await user.click(screen.getByLabelText(/<%= (field.label || field.name).toLowerCase() %>/i));
+<%_ } else if (field.type === 'dropdown') { _%>
+await user.selectOptions(
+screen.getByLabelText(/<%= (field.label || field.name).toLowerCase() %>/i),
+'<%= (field.options && field.options[0]) ? (typeof field.options[0] === 'string' ? field.options[0] : field.options[0].value) : 'option1' %>'
+);
+<%_ } else if (field.type === 'radio') { _%>
+const radios = screen.getAllByRole('radio');
+if (radios.length > 0) await user.click(radios[0]);
+<%_ } else if (!['file'].includes(field.type)) { _%>
+await user.type(
+screen.getByLabelText(/<%= (field.label || field.name).toLowerCase() %>/i),
+'<%= field.type === 'email' ? 'test@example.com' : field.type === 'number' ? '42' : 'test value' %>'
+);
+<%_ } _%>
+<%_ }); _%>
+
+const submitButton = screen.getByRole('button', { name: /submit/i });
+await user.click(submitButton);
+
+await waitFor(() => {
+expect(mockOnSubmit).toHaveBeenCalled();
+});
+});
+
+it('disables form during submission', async () => {
+const user = userEvent.setup();
+const slowSubmit = jest.fn(() => new Promise(resolve => setTimeout(resolve, 100)));
+
+render(
+<<%= componentName %> onSubmit={slowSubmit} />);
+
+// Fill required fields first
+<%_ const firstRequiredField = schema.fields.find(f => f.required && !['checkbox', 'file', 'radio'].includes(f.type)); _%>
+<%_ if (firstRequiredField) { _%>
+await user.type(
+screen.getByLabelText(/<%= (firstRequiredField.label || firstRequiredField.name).toLowerCase() %>/i),
+'<%= firstRequiredField.type === 'email' ? 'test@example.com' : 'test' %>'
+);
+<%_ } _%>
+
+const submitButton = screen.getByRole('button', { name: /submit/i });
+await user.click(submitButton);
+
+expect(submitButton).toBeDisabled();
+});
+});
+
+<%_ if ((schema.actions || []).includes('cancel')) { _%>
+describe('Cancel Action', () => {
+it('calls onCancel when cancel button is clicked', async () => {
+const user = userEvent.setup();
+render(
+<<%= componentName %> onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+
+const cancelButton = screen.getByRole('button', { name: /cancel/i });
+await user.click(cancelButton);
+
+expect(mockOnCancel).toHaveBeenCalledTimes(1);
+});
+});
+<%_ } _%>
+
+describe('Loading State', () => {
+it('disables all inputs when isLoading is true', () => {
+render(
+<<%= componentName %> onSubmit={mockOnSubmit} isLoading={true} />);
+
+const submitButton = screen.getByRole('button', { name: /submit/i });
+expect(submitButton).toBeDisabled();
+});
+});
+});

@@ -1,0 +1,51 @@
+# Project SPAN - Docker Compose for Development
+# Run: docker-compose -f docker-compose.dev.yml up
+
+version: '3.8'
+
+services:
+  # AI Wrapper Service (Development)
+  ai-wrapper:
+    build:
+      context: ./ai-wrapper
+      dockerfile: Dockerfile.dev
+    container_name: span-ai-wrapper-dev
+    environment:
+      - NODE_ENV=development
+      - PORT=4000
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - ALLOWED_ORIGINS=http://localhost:3000
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./ai-wrapper/src:/app/src
+      - ./ai-wrapper/package.json:/app/package.json
+    command: npm run dev
+    restart: unless-stopped
+    networks:
+      - span-network-dev
+
+  # Next.js Frontend (Development)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: span-frontend-dev
+    environment:
+      - NODE_ENV=development
+      - AI_WRAPPER_URL=http://ai-wrapper:4000
+      - NEXT_PUBLIC_AI_WRAPPER_URL=http://localhost:4000
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+    depends_on:
+      - ai-wrapper
+    restart: unless-stopped
+    networks:
+      - span-network-dev
+
+networks:
+  span-network-dev:
+    driver: bridge

@@ -1,0 +1,493 @@
+openapi: 3.0.3
+info:
+  title: Project SPAN API
+  description: |
+    AI Wrapper API for the SPAN Code Generation System.
+    
+    This API provides endpoints for:
+    - AI Chat conversations
+    - Natural Language to Schema conversion
+    - Schema to Code generation
+    - Code error iteration/fixing
+    - Figma screenshot analysis
+  version: 1.0.0
+  contact:
+    name: Project SPAN Team
+  license:
+    name: MIT
+
+servers:
+  - url: http://localhost:4000
+    description: Development server
+  - url: https://api.span.example.com
+    description: Production server
+
+paths:
+  /health:
+    get:
+      summary: Health Check
+      description: Returns the health status of the API
+      operationId: healthCheck
+      tags:
+        - System
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /api/chat:
+    post:
+      summary: AI Chat
+      description: Send a message and receive an AI response
+      operationId: chat
+      tags:
+        - Chat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/generate-schema:
+    post:
+      summary: Generate Schema
+      description: Convert natural language requirement to structured schema
+      operationId: generateSchema
+      tags:
+        - Generation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateSchemaRequest'
+      responses:
+        '200':
+          description: Schema generated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerateSchemaResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/generate-code:
+    post:
+      summary: Generate Code
+      description: Generate code from a validated schema
+      operationId: generateCode
+      tags:
+        - Generation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateCodeRequest'
+      responses:
+        '200':
+          description: Code generated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerateCodeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/iterate:
+    post:
+      summary: Fix Code Errors
+      description: Automatically fix ESLint, Jest, or TypeScript errors in code
+      operationId: iterate
+      tags:
+        - Iteration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IterateRequest'
+      responses:
+        '200':
+          description: Code fixed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IterateResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/figma:
+    post:
+      summary: Analyze Figma Screenshot
+      description: Extract schema from a Figma UI screenshot
+      operationId: analyzeFigma
+      tags:
+        - Figma
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - image
+              properties:
+                image:
+                  type: string
+                  format: binary
+                  description: Figma screenshot image file
+                componentType:
+                  type: string
+                  default: Form
+                  description: Type of component to generate
+      responses:
+        '200':
+          description: Schema extracted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerateSchemaResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        status:
+          type: string
+          example: healthy
+        service:
+          type: string
+          example: SPAN AI Wrapper
+        version:
+          type: string
+          example: 1.0.0
+        timestamp:
+          type: string
+          format: date-time
+        uptime:
+          type: number
+          example: 12345.67
+
+    ChatRequest:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          description: User message
+          example: "Create a login form with email and password"
+        conversationHistory:
+          type: array
+          items:
+            type: object
+            properties:
+              role:
+                type: string
+                enum: [user, assistant]
+              content:
+                type: string
+        context:
+          type: object
+          additionalProperties: true
+
+    ChatResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            message:
+              type: string
+            role:
+              type: string
+            timestamp:
+              type: string
+              format: date-time
+            tokens:
+              type: integer
+
+    GenerateSchemaRequest:
+      type: object
+      required:
+        - requirement
+      properties:
+        requirement:
+          type: string
+          description: Natural language requirement
+          example: "Create a contact form with name, email, and message fields"
+        componentType:
+          type: string
+          default: Form
+          enum: [Form, Table, Card, List, Modal, Dashboard, Layout]
+
+    GenerateSchemaResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            schema:
+              $ref: '#/components/schemas/ComponentSchema'
+            requirement:
+              type: string
+            componentType:
+              type: string
+            timestamp:
+              type: string
+              format: date-time
+
+    ComponentSchema:
+      type: object
+      required:
+        - componentType
+        - name
+        - fields
+      properties:
+        componentType:
+          type: string
+        name:
+          type: string
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/SchemaField'
+        actions:
+          type: array
+          items:
+            type: string
+        _assumption:
+          type: string
+
+    SchemaField:
+      type: object
+      required:
+        - name
+        - type
+      properties:
+        name:
+          type: string
+        label:
+          type: string
+        type:
+          type: string
+          enum: [text, number, email, dropdown, textarea, date, checkbox, radio, file, password]
+        required:
+          type: boolean
+        validation:
+          type: object
+        options:
+          type: array
+          items:
+            oneOf:
+              - type: string
+              - type: object
+                properties:
+                  label:
+                    type: string
+                  value:
+                    type: string
+        placeholder:
+          type: string
+        defaultValue:
+          oneOf:
+            - type: string
+            - type: number
+            - type: boolean
+
+    GenerateCodeRequest:
+      type: object
+      required:
+        - schema
+      properties:
+        schema:
+          $ref: '#/components/schemas/ComponentSchema'
+        framework:
+          type: string
+          default: next
+          enum: [next, angular, vue, rn]
+        options:
+          type: object
+          properties:
+            generateTests:
+              type: boolean
+              default: true
+            generateZod:
+              type: boolean
+              default: true
+            typescript:
+              type: boolean
+              default: true
+
+    GenerateCodeResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            files:
+              type: array
+              items:
+                type: object
+                properties:
+                  filename:
+                    type: string
+                  content:
+                    type: string
+                  type:
+                    type: string
+                    enum: [component, schema, test, types, template, styles]
+            framework:
+              type: string
+            schema:
+              $ref: '#/components/schemas/ComponentSchema'
+            timestamp:
+              type: string
+              format: date-time
+
+    IterateRequest:
+      type: object
+      required:
+        - code
+        - errors
+      properties:
+        code:
+          type: string
+          description: The code to fix
+        errors:
+          type: array
+          items:
+            oneOf:
+              - type: string
+              - type: object
+          description: List of errors to fix
+        errorType:
+          type: string
+          default: eslint
+          enum: [eslint, jest, typescript]
+        context:
+          type: object
+          additionalProperties: true
+
+    IterateResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            originalCode:
+              type: string
+            fixedCode:
+              type: string
+            changes:
+              type: array
+              items:
+                type: object
+                properties:
+                  line:
+                    type: integer
+                  original:
+                    type: string
+                  fixed:
+                    type: string
+            errorType:
+              type: string
+            errorsFixed:
+              type: integer
+            timestamp:
+              type: string
+              format: date-time
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: string
+        message:
+          type: string
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ValidationError:
+      description: Validation error
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ErrorResponse'
+              - type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+    InternalError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+tags:
+  - name: System
+    description: System endpoints
+  - name: Chat
+    description: AI Chat endpoints
+  - name: Generation
+    description: Code and schema generation
+  - name: Iteration
+    description: Code fixing and iteration
+  - name: Figma
+    description: Figma screenshot analysis

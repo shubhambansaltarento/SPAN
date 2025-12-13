@@ -1,0 +1,199 @@
+import React, { useState } from 'react';
+import {
+View,
+Text,
+TextInput,
+TouchableOpacity,
+ScrollView,
+Switch,
+ActivityIndicator,
+StyleSheet,
+} from 'react-native';
+import { Picker } from '@react-native-picker/picker';
+import { <%= componentName %>Styles as styles } from './<%= componentName %>.styles';
+
+export interface <%= componentName %>Data {
+<%_ schema.fields.forEach(function(field) { _%>
+<%= field.name %><%= field.required ? '' : '?' %>: <%= getTypeScriptType(field.type) %>;
+<%_ }); _%>
+}
+
+interface <%= componentName %>Props {
+onSubmit?: (data: <%= componentName %>Data) => void;
+onCancel?: () => void;
+initialData?: Partial<<%= componentName %>Data>;
+    isLoading?: boolean;
+    }
+
+    export default function <%= componentName %>({
+    onSubmit,
+    onCancel,
+    initialData = {},
+    isLoading = false,
+    }: <%= componentName %>Props) {
+    const [formData, setFormData] = useState<Partial<<%= componentName %>Data>>({
+        <%_ schema.fields.forEach(function(field) { _%>
+        <%_ if (field.type === 'checkbox') { _%>
+        <%= field.name %>: initialData.<%= field.name %> ?? false,
+        <%_ } else if (field.type === 'number') { _%>
+        <%= field.name %>: initialData.<%= field.name %> ?? 0,
+        <%_ } else { _%>
+        <%= field.name %>: initialData.<%= field.name %> ?? '',
+        <%_ } _%>
+        <%_ }); _%>
+        });
+        const [errors, setErrors] = useState<Record<string, string>>({});
+            const [isSubmitting, setIsSubmitting] = useState(false);
+
+            const handleChange = (name: string, value: any) => {
+            setFormData(prev => ({ ...prev, [name]: value }));
+            if (errors[name]) {
+            setErrors(prev => {
+            const newErrors = { ...prev };
+            delete newErrors[name];
+            return newErrors;
+            });
+            }
+            };
+
+            const validate = (): boolean => {
+            const newErrors: Record<string, string> = {};
+                <%_ schema.fields.filter(f => f.required).forEach(function(field) { _%>
+                <%_ if (field.type === 'checkbox') { _%>
+                // Checkbox validation if needed
+                <%_ } else { _%>
+                if (!formData.<%= field.name %>) {
+                newErrors.<%= field.name %> = '<%= field.label || field.name %> is required';
+                }
+                <%_ } _%>
+                <%_ if (field.type === 'email') { _%>
+                if (formData.<%= field.name %> && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.<%= field.name %> as
+                string)) {
+                newErrors.<%= field.name %> = 'Invalid email address';
+                }
+                <%_ } _%>
+                <%_ }); _%>
+                setErrors(newErrors);
+                return Object.keys(newErrors).length === 0;
+                };
+
+                const handleSubmit = async () => {
+                if (!validate()) return;
+
+                setIsSubmitting(true);
+                try {
+                await onSubmit?.(formData as <%= componentName %>Data);
+                } finally {
+                setIsSubmitting(false);
+                }
+                };
+
+                const isDisabled = isLoading || isSubmitting;
+
+                return (
+                <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+                    <Text style={styles.title}><%= schema.name.replace(/([A-Z])/g, ' $1').trim() %></Text>
+
+                    <%_ schema.fields.forEach(function(field) { _%>
+                    {/* <%= field.label || field.name %> */}
+                    <View style={styles.formGroup}>
+                        <%_ if (field.type === 'checkbox') { _%>
+                        <View style={styles.switchContainer}>
+                            <Text
+                                style={styles.label}><%= field.label || field.name %><%= field.required ? ' *' : '' %></Text>
+                            <Switch value={!!formData.<%= field.name %>} onValueChange={(value)=>
+                                handleChange('<%= field.name %>', value)}
+                                disabled={isDisabled}
+                                trackColor={{ false: '#e2e8f0', true: '#6366f1' }}
+                                thumbColor={formData.<%= field.name %> ? '#ffffff' : '#f4f3f4'}
+                                />
+                        </View>
+                        <%_ } else if (field.type === 'dropdown') { _%>
+                        <Text
+                            style={styles.label}><%= field.label || field.name %><%= field.required ? ' *' : '' %></Text>
+                        <View style={[styles.pickerContainer, errors.<%= field.name %> && styles.inputError]}>
+                            <Picker selectedValue={formData.<%= field.name %>} onValueChange={(value)=>
+                                handleChange('<%= field.name %>', value)}
+                                enabled={!isDisabled}
+                                style={styles.picker}
+                                >
+                                <Picker.Item label="Select <%= field.label || field.name %>" value="" />
+                                <%_ (field.options || []).forEach(function(opt) { _%>
+                                <Picker.Item label="<%= typeof opt === 'string' ? opt : opt.label %>"
+                                    value="<%= typeof opt === 'string' ? opt : opt.value %>" />
+                                <%_ }); _%>
+                            </Picker>
+                        </View>
+                        <%_ } else if (field.type === 'textarea') { _%>
+                        <Text
+                            style={styles.label}><%= field.label || field.name %><%= field.required ? ' *' : '' %></Text>
+                        <TextInput style={[styles.input, styles.textarea, errors.<%= field.name %> &&
+                            styles.inputError]} value={formData.<%= field.name %> as string} onChangeText={(value)=>
+                            handleChange('<%= field.name %>', value)}
+                            placeholder="<%= field.placeholder || '' %>"
+                            placeholderTextColor="#a0aec0"
+                            editable={!isDisabled}
+                            multiline
+                            numberOfLines={4}
+                            textAlignVertical="top"
+                            />
+                            <%_ } else { _%>
+                            <Text
+                                style={styles.label}><%= field.label || field.name %><%= field.required ? ' *' : '' %></Text>
+                            <TextInput style={[styles.input, errors.<%= field.name %> && styles.inputError]}
+                                value={<%= field.type === 'number' ? 'formData.' + field.name + '?.toString() || ""' : 'formData.' + field.name + ' as string' %>}
+                                onChangeText={(value)=> handleChange('<%= field.name %>',
+                                <%= field.type === 'number' ? 'parseFloat(value) || 0' : 'value' %>)}
+                                placeholder="<%= field.placeholder || '' %>"
+                                placeholderTextColor="#a0aec0"
+                                editable={!isDisabled}
+                                keyboardType="<%= field.type === 'number' ? 'numeric' : field.type === 'email' ? 'email-address' : 'default' %>"
+                                secureTextEntry={<%= field.type === 'password' %>}
+                                autoCapitalize="<%= field.type === 'email' ? 'none' : 'sentences' %>"
+                                />
+                                <%_ } _%>
+                                {errors.<%= field.name %> && (
+                                <Text style={styles.errorText}>{errors.<%= field.name %>}</Text>
+                                )}
+                    </View>
+
+                    <%_ }); _%>
+                    <View style={styles.actions}>
+                        <%_ if ((schema.actions || ['submit']).includes('submit')) { _%>
+                        <TouchableOpacity style={[styles.button, styles.primaryButton, isDisabled &&
+                            styles.buttonDisabled]} onPress={handleSubmit} disabled={isDisabled} activeOpacity={0.8}>
+                            {isSubmitting ? (
+                            <ActivityIndicator color="#ffffff" size="small" />
+                            ) : (
+                            <Text style={styles.primaryButtonText}>Submit</Text>
+                            )}
+                        </TouchableOpacity>
+                        <%_ } _%>
+                        <%_ if ((schema.actions || []).includes('cancel')) { _%>
+                        <TouchableOpacity style={[styles.button, styles.secondaryButton, isDisabled &&
+                            styles.buttonDisabled]} onPress={onCancel} disabled={isDisabled} activeOpacity={0.8}>
+                            <Text style={styles.secondaryButtonText}>Cancel</Text>
+                        </TouchableOpacity>
+                        <%_ } _%>
+                    </View>
+                </ScrollView>
+                );
+                }
+
+                <%
+function getTypeScriptType(fieldType) {
+  const typeMap = {
+    text: 'string',
+    number: 'number',
+    email: 'string',
+    dropdown: 'string',
+    textarea: 'string',
+    date: 'string',
+    checkbox: 'boolean',
+    radio: 'string',
+    file: 'File | null',
+    password: 'string'
+  };
+  return typeMap[fieldType] || 'string';
+}
+%>

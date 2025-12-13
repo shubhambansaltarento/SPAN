@@ -1,0 +1,85 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()" class="span-form">
+    <h2 class="span-form-title"><%= schema.name.replace(/([A-Z])/g, ' $1').trim() %></h2>
+
+    <div class="span-form-fields">
+        <%_ schema.fields.forEach(function(field) { _%>
+        <!-- <%= field.label || field.name %> -->
+        <div class="span-form-group">
+            <%_ if (field.type === 'checkbox') { _%>
+            <label class="span-checkbox-label">
+                <input type="checkbox" formControlName="<%= field.name %>" class="span-checkbox"
+                    [disabled]="isLoading || isSubmitting" />
+                <span><%= field.label || field.name %><%= field.required ? ' *' : '' %></span>
+            </label>
+            <%_ } else if (field.type === 'dropdown') { _%>
+            <label for="<%= field.name %>" class="span-label">
+                <%= field.label || field.name %><%= field.required ? ' *' : '' %>
+            </label>
+            <select id="<%= field.name %>" formControlName="<%= field.name %>" class="span-select"
+                [class.span-error]="hasError('<%= field.name %>', 'required')" [disabled]="isLoading || isSubmitting">
+                <option value="">Select <%= field.label || field.name %></option>
+                <%_ (field.options || []).forEach(function(opt) { _%>
+                <option value="<%= typeof opt === 'string' ? opt : opt.value %>">
+                    <%= typeof opt === 'string' ? opt : opt.label %>
+                </option>
+                <%_ }); _%>
+            </select>
+            <%_ } else if (field.type === 'textarea') { _%>
+            <label for="<%= field.name %>" class="span-label">
+                <%= field.label || field.name %><%= field.required ? ' *' : '' %>
+            </label>
+            <textarea id="<%= field.name %>" formControlName="<%= field.name %>"
+                placeholder="<%= field.placeholder || '' %>" class="span-textarea"
+                [class.span-error]="hasError('<%= field.name %>', 'required')" [disabled]="isLoading || isSubmitting"
+                rows="4"></textarea>
+            <%_ } else if (field.type === 'radio') { _%>
+            <label class="span-label"><%= field.label || field.name %><%= field.required ? ' *' : '' %></label>
+            <div class="span-radio-group">
+                <%_ (field.options || []).forEach(function(opt) { _%>
+                <label class="span-radio-label">
+                    <input type="radio" formControlName="<%= field.name %>"
+                        value="<%= typeof opt === 'string' ? opt : opt.value %>" class="span-radio"
+                        [disabled]="isLoading || isSubmitting" />
+                    <span><%= typeof opt === 'string' ? opt : opt.label %></span>
+                </label>
+                <%_ }); _%>
+            </div>
+            <%_ } else { _%>
+            <label for="<%= field.name %>" class="span-label">
+                <%= field.label || field.name %><%= field.required ? ' *' : '' %>
+            </label>
+            <input type="<%= field.type || 'text' %>" id="<%= field.name %>" formControlName="<%= field.name %>"
+                placeholder="<%= field.placeholder || '' %>" class="span-input"
+                [class.span-error]="hasError('<%= field.name %>', 'required') || hasError('<%= field.name %>', 'email')"
+                [disabled]="isLoading || isSubmitting" />
+            <%_ } _%>
+
+            <%_ if (field.required) { _%>
+            <span *ngIf="hasError('<%= field.name %>', 'required')" class="span-error-message">
+                <%= field.label || field.name %> is required
+            </span>
+            <%_ } _%>
+            <%_ if (field.type === 'email') { _%>
+            <span *ngIf="hasError('<%= field.name %>', 'email')" class="span-error-message">
+                Invalid email address
+            </span>
+            <%_ } _%>
+        </div>
+
+        <%_ }); _%>
+    </div>
+
+    <div class="span-form-actions">
+        <%_ if ((schema.actions || ['submit']).includes('submit')) { _%>
+        <button type="submit" [disabled]="isLoading || isSubmitting || form.invalid" class="span-btn span-btn-primary">
+            {{ isSubmitting ? 'Submitting...' : 'Submit' }}
+        </button>
+        <%_ } _%>
+        <%_ if ((schema.actions || []).includes('cancel')) { _%>
+        <button type="button" (click)="onCancel()" [disabled]="isLoading || isSubmitting"
+            class="span-btn span-btn-secondary">
+            Cancel
+        </button>
+        <%_ } _%>
+    </div>
+</form>

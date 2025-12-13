@@ -1,0 +1,94 @@
+import { describe, it, expect, vi } from 'vitest';
+import { mount } from '@vue/test-utils';
+import <%= componentName %> from './<%= componentName %>.vue';
+
+describe('<%= componentName %>', () => {
+it('renders correctly', () => {
+const wrapper = mount(<%= componentName %>);
+expect(wrapper.find('.span-form').exists()).toBe(true);
+});
+
+it('renders all form fields', () => {
+const wrapper = mount(<%= componentName %>);
+<%_ schema.fields.forEach(function(field) { _%>
+expect(wrapper.find('#<%= field.name %>').exists() || wrapper.find('[name="<%= field.name %>"]').exists()).toBe(true);
+<%_ }); _%>
+});
+
+it('emits submit with form data when valid', async () => {
+const wrapper = mount(<%= componentName %>);
+
+<%_ schema.fields.filter(f => f.required).forEach(function(field) { _%>
+<%_ if (field.type === 'checkbox') { _%>
+await wrapper.find('#<%= field.name %>').setValue(true);
+<%_ } else if (field.type === 'dropdown') { _%>
+await
+wrapper.find('#<%= field.name %>').setValue('<%= (field.options && field.options[0]) ? (typeof field.options[0] === 'string' ? field.options[0] : field.options[0].value) : 'option1' %>');
+<%_ } else if (!['radio', 'file'].includes(field.type)) { _%>
+await
+wrapper.find('#<%= field.name %>').setValue('<%= field.type === 'email' ? 'test@example.com' : field.type === 'number' ? '42' : 'test value' %>');
+<%_ } _%>
+<%_ }); _%>
+
+await wrapper.find('form').trigger('submit.prevent');
+
+expect(wrapper.emitted('submit')).toBeTruthy();
+expect(wrapper.emitted('submit')![0]).toBeDefined();
+});
+
+it('shows validation errors for empty required fields', async () => {
+const wrapper = mount(<%= componentName %>);
+
+await wrapper.find('form').trigger('submit.prevent');
+
+// Should not emit submit if validation fails
+<%_ const requiredFields = schema.fields.filter(f => f.required); _%>
+<%_ if (requiredFields.length > 0) { _%>
+expect(wrapper.find('.span-error-message').exists()).toBe(true);
+<%_ } _%>
+});
+
+it('emits cancel when cancel button is clicked', async () => {
+const wrapper = mount(<%= componentName %>);
+
+const cancelBtn = wrapper.find('.span-btn-secondary');
+if (cancelBtn.exists()) {
+await cancelBtn.trigger('click');
+expect(wrapper.emitted('cancel')).toBeTruthy();
+}
+});
+
+it('initializes with provided data', () => {
+const initialData = {
+<%_ schema.fields.slice(0, 2).forEach(function(field) { _%>
+<%_ if (field.type === 'checkbox') { _%>
+<%= field.name %>: true,
+<%_ } else if (field.type === 'number') { _%>
+<%= field.name %>: 42,
+<%_ } else { _%>
+<%= field.name %>: 'initial value',
+<%_ } _%>
+<%_ }); _%>
+};
+
+const wrapper = mount(<%= componentName %>, {
+props: { initialData }
+});
+
+<%_ const firstTextField = schema.fields.find(f => !['checkbox', 'radio', 'file'].includes(f.type)); _%>
+<%_ if (firstTextField) { _%>
+const input = wrapper.find('#<%= firstTextField.name %>');
+expect((input.element as
+HTMLInputElement).value).toBe('<%= firstTextField.type === 'number' ? '42' : 'initial value' %>');
+<%_ } _%>
+});
+
+it('disables form when isLoading is true', () => {
+const wrapper = mount(<%= componentName %>, {
+props: { isLoading: true }
+});
+
+const submitBtn = wrapper.find('.span-btn-primary');
+expect((submitBtn.element as HTMLButtonElement).disabled).toBe(true);
+});
+});

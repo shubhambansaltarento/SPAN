@@ -1,0 +1,133 @@
+.span-form {
+max-width: 600px;
+margin: 0 auto;
+padding: 2rem;
+background: var(--bg-card, #ffffff);
+border-radius: 12px;
+box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+.span-form-title {
+font-size: 1.5rem;
+font-weight: 600;
+margin-bottom: 1.5rem;
+color: var(--text-primary, #1a1a2e);
+}
+
+.span-form-fields {
+display: flex;
+flex-direction: column;
+gap: 1.25rem;
+}
+
+.span-form-group {
+display: flex;
+flex-direction: column;
+gap: 0.5rem;
+}
+
+.span-label {
+font-size: 0.875rem;
+font-weight: 500;
+color: var(--text-secondary, #4a4a6a);
+}
+
+.span-input,
+.span-select,
+.span-textarea {
+padding: 0.75rem 1rem;
+border: 1px solid var(--border-color, #e2e8f0);
+border-radius: 8px;
+font-size: 1rem;
+transition: all 0.2s ease;
+background: var(--bg-input, #f8fafc);
+
+&:focus {
+outline: none;
+border-color: var(--primary-color, #6366f1);
+box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+&:disabled {
+background: var(--bg-disabled, #f1f5f9);
+cursor: not-allowed;
+}
+
+&.span-error {
+border-color: var(--error-color, #ef4444);
+}
+}
+
+.span-textarea {
+resize: vertical;
+min-height: 100px;
+}
+
+.span-checkbox-label,
+.span-radio-label {
+display: flex;
+align-items: center;
+gap: 0.5rem;
+cursor: pointer;
+font-size: 0.875rem;
+}
+
+.span-checkbox,
+.span-radio {
+width: 1.125rem;
+height: 1.125rem;
+cursor: pointer;
+}
+
+.span-radio-group {
+display: flex;
+flex-wrap: wrap;
+gap: 1rem;
+}
+
+.span-error-message {
+font-size: 0.75rem;
+color: var(--error-color, #ef4444);
+}
+
+.span-form-actions {
+display: flex;
+gap: 1rem;
+margin-top: 2rem;
+padding-top: 1.5rem;
+border-top: 1px solid var(--border-color, #e2e8f0);
+}
+
+.span-btn {
+padding: 0.75rem 1.5rem;
+border-radius: 8px;
+font-size: 1rem;
+font-weight: 500;
+cursor: pointer;
+transition: all 0.2s ease;
+border: none;
+
+&:disabled {
+opacity: 0.6;
+cursor: not-allowed;
+}
+}
+
+.span-btn-primary {
+background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+color: white;
+
+&:hover:not(:disabled) {
+transform: translateY(-1px);
+box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+}
+}
+
+.span-btn-secondary {
+background: var(--bg-secondary, #f1f5f9);
+color: var(--text-secondary, #4a4a6a);
+
+&:hover:not(:disabled) {
+background: var(--bg-hover, #e2e8f0);
+}
+}

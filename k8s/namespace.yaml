@@ -1,0 +1,28 @@
+# Project SPAN - Kubernetes Namespace and Secrets
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: span
+  labels:
+    app: span
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: span-secrets
+  namespace: span
+type: Opaque
+stringData:
+  gemini-api-key: "YOUR_GEMINI_API_KEY_HERE"
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: span-config
+  namespace: span
+data:
+  NODE_ENV: "production"
+  LOG_LEVEL: "info"

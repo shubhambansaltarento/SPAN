@@ -1,0 +1,107 @@
+import React from 'react';
+import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import <%= componentName %> from './<%= componentName %>';
+
+describe('<%= componentName %>', () => {
+const mockOnSubmit = jest.fn();
+const mockOnCancel = jest.fn();
+
+beforeEach(() => {
+jest.clearAllMocks();
+});
+
+it('renders correctly', () => {
+const { getByText } = render(
+<<%= componentName %> onSubmit={mockOnSubmit} />);
+expect(getByText('<%= schema.name.replace(/([A-Z])/g, ' $1').trim() %>')).toBeTruthy();
+});
+
+it('renders all form fields', () => {
+const { getByText } = render(
+<<%= componentName %> onSubmit={mockOnSubmit} />);
+<%_ schema.fields.slice(0, 5).forEach(function(field) { _%>
+expect(getByText(/<%= (field.label || field.name).replace(/([A-Z])/g, ' $1').trim() %>/i)).toBeTruthy();
+<%_ }); _%>
+});
+
+it('shows validation errors for empty required fields', async () => {
+const { getByText, queryByText } = render(
+<<%= componentName %> onSubmit={mockOnSubmit} />);
+
+const submitButton = getByText('Submit');
+fireEvent.press(submitButton);
+
+await waitFor(() => {
+<%_ const requiredField = schema.fields.find(f => f.required && f.type !== 'checkbox'); _%>
+<%_ if (requiredField) { _%>
+expect(queryByText(/<%= (requiredField.label || requiredField.name) %> is required/i)).toBeTruthy();
+<%_ } _%>
+});
+});
+
+it('calls onSubmit with form data when valid', async () => {
+const { getByText, getByPlaceholderText } = render(
+<<%= componentName %> onSubmit={mockOnSubmit} />
+);
+
+<%_ schema.fields.filter(f => f.required && !['checkbox', 'dropdown', 'radio'].includes(f.type)).slice(0, 2).forEach(function(field) { _%>
+const input = getByPlaceholderText('<%= field.placeholder || '' %>') || getByText(/<%= field.label || field.name %>/i);
+if (input) {
+fireEvent.changeText(input, '<%= field.type === 'email' ? 'test@example.com' : 'test value' %>');
+}
+<%_ }); _%>
+
+const submitButton = getByText('Submit');
+fireEvent.press(submitButton);
+
+await waitFor(() => {
+expect(mockOnSubmit).toHaveBeenCalled();
+});
+});
+
+<%_ if ((schema.actions || []).includes('cancel')) { _%>
+it('calls onCancel when cancel button is pressed', () => {
+const { getByText } = render(
+<<%= componentName %> onSubmit={mockOnSubmit} onCancel={mockOnCancel} />
+);
+
+const cancelButton = getByText('Cancel');
+fireEvent.press(cancelButton);
+
+expect(mockOnCancel).toHaveBeenCalled();
+});
+<%_ } _%>
+
+it('disables form when isLoading is true', () => {
+const { getByText } = render(
+<<%= componentName %> onSubmit={mockOnSubmit} isLoading={true} />
+);
+
+const submitButton = getByText('Submit');
+// Check if button is disabled (implementation may vary)
+expect(submitButton.props.accessibilityState?.disabled || submitButton.parent?.props.disabled).toBeTruthy();
+});
+
+it('initializes with provided data', () => {
+const initialData = {
+<%_ schema.fields.slice(0, 1).forEach(function(field) { _%>
+<%_ if (field.type === 'checkbox') { _%>
+<%= field.name %>: true,
+<%_ } else if (field.type === 'number') { _%>
+<%= field.name %>: 42,
+<%_ } else { _%>
+<%= field.name %>: 'initial value',
+<%_ } _%>
+<%_ }); _%>
+};
+
+const { getByDisplayValue } = render(
+<<%= componentName %> onSubmit={mockOnSubmit} initialData={initialData} />
+);
+
+<%_ const textField = schema.fields.find(f => !['checkbox', 'dropdown', 'radio'].includes(f.type)); _%>
+<%_ if (textField) { _%>
+expect(getByDisplayValue('<%= textField.type === 'number' ? '42' : 'initial value' %>')).toBeTruthy();
+<%_ } _%>
+});
+});

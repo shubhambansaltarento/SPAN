@@ -1,0 +1,40 @@
+# Project SPAN - Kubernetes Services
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: span-ai-wrapper
+  namespace: span
+  labels:
+    app: span
+    component: ai-wrapper
+spec:
+  type: ClusterIP
+  selector:
+    app: span
+    component: ai-wrapper
+  ports:
+    - port: 4000
+      targetPort: 4000
+      protocol: TCP
+      name: http
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: span-frontend
+  namespace: span
+  labels:
+    app: span
+    component: frontend
+spec:
+  type: ClusterIP
+  selector:
+    app: span
+    component: frontend
+  ports:
+    - port: 3000
+      targetPort: 3000
+      protocol: TCP
+      name: http

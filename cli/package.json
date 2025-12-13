@@ -1,0 +1,31 @@
+{
+    "name": "span-cli",
+    "version": "1.0.0",
+    "description": "SPAN CLI - AI-powered code generation tool",
+    "type": "module",
+    "main": "span.js",
+    "bin": {
+        "span": "./span.js"
+    },
+    "scripts": {
+        "start": "node span.js"
+    },
+    "dependencies": {
+        "chalk": "^5.3.0",
+        "commander": "^12.1.0",
+        "form-data": "^4.0.1",
+        "node-fetch": "^3.3.2",
+        "ora": "^8.1.1"
+    },
+    "engines": {
+        "node": ">=18.0.0"
+    },
+    "keywords": [
+        "cli",
+        "ai",
+        "code-generator",
+        "span"
+    ],
+    "author": "Project SPAN",
+    "license": "MIT"
+}

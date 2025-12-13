@@ -1,0 +1,73 @@
+import { z } from 'zod';
+
+export const <%= componentName %>Schema = z.object({
+<%_ schema.fields.forEach(function(field, index) { _%>
+<%_ 
+  let zodType = '';
+  let validations = [];
+  
+  switch (field.type) {
+    case 'number':
+      zodType = 'z.number()';
+      if (field.validation?.min !== undefined) {
+        validations.push(`.min(${field.validation.min}, { message: "Minimum value is ${field.validation.min}" })`);
+      }
+      if (field.validation?.max !== undefined) {
+        validations.push(`.max(${field.validation.max}, { message: "Maximum value is ${field.validation.max}" })`);
+      }
+      break;
+    case 'email':
+      zodType = 'z.string()';
+      validations.push('.email({ message: "Invalid email address" })');
+      break;
+    case 'checkbox':
+      zodType = 'z.boolean()';
+      break;
+    case 'date':
+      zodType = 'z.string()';
+      validations.push('.datetime({ message: "Invalid date format" }).or(z.string().min(1))');
+      break;
+    case 'file':
+      zodType = 'z.instanceof(File).nullable()';
+      break;
+    case 'password':
+      zodType = 'z.string()';
+      validations.push('.min(8, { message: "Password must be at least 8 characters" })');
+      break;
+    default:
+      zodType = 'z.string()';
+  }
+  
+  if (field.required && ['text', 'email', 'textarea', 'password', 'dropdown', 'radio'].includes(field.type)) {
+    validations.unshift(`.min(1, { message: "${field.label || field.name} is required" })`);
+  }
+  
+  if (!field.required && field.type !== 'checkbox') {
+    zodType = zodType + '.optional()';
+  }
+_%>
+<%= field.name %>: <%= zodType %><%= validations.join('') %>,
+<%_ }); _%>
+});
+
+export type <%= componentName %>Data = z.infer<typeof <%= componentName %>Schema>;
+
+    // Field metadata for dynamic form rendering
+    export const <%= componentName %>Fields = [
+    <%_ schema.fields.forEach(function(field) { _%>
+    {
+    name: '<%= field.name %>',
+    label: '<%= field.label || field.name %>',
+    type: '<%= field.type %>',
+    required: <%= field.required || false %>,
+    placeholder: '<%= field.placeholder || '' %>',
+    <%_ if (field.options && field.options.length > 0) { _%>
+    options: [
+    <%_ field.options.forEach(function(opt) { _%>
+    <%= JSON.stringify(typeof opt === 'string' ? { label: opt, value: opt } : opt) %>,
+    <%_ }); _%>
+    ],
+    <%_ } _%>
+    },
+    <%_ }); _%>
+    ] as const;

@@ -1,0 +1,111 @@
+import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
+
+export interface <%= className %>Data {
+<%_ schema.fields.forEach(function(field) { _%>
+<%= field.name %><%= field.required ? '' : '?' %>: <%= getTypeScriptType(field.type) %>;
+<%_ }); _%>
+}
+
+@Component({
+selector: 'app-<%= componentName %>',
+standalone: true,
+imports: [CommonModule, ReactiveFormsModule],
+templateUrl: './<%= componentName %>.component.html',
+styleUrls: ['./<%= componentName %>.component.scss']
+})
+export class <%= className %>Component implements OnInit {
+@Input() initialData: Partial<<%= className %>Data> = {};
+    @Input() isLoading = false;
+    @Output() formSubmit = new EventEmitter<<%= className %>Data>();
+        @Output() formCancel = new EventEmitter<void>();
+
+            form!: FormGroup;
+            isSubmitting = false;
+
+            constructor(private fb: FormBuilder) {}
+
+            ngOnInit(): void {
+            this.initForm();
+            }
+
+            private initForm(): void {
+            this.form = this.fb.group({
+            <%_ schema.fields.forEach(function(field) { _%>
+            <%= field.name %>: [
+            this.initialData.<%= field.name %> ?? <%= getDefaultValue(field) %>,
+            [
+            <%_ if (field.required) { _%>
+            Validators.required,
+            <%_ } _%>
+            <%_ if (field.type === 'email') { _%>
+            Validators.email,
+            <%_ } _%>
+            <%_ if (field.validation?.minLength) { _%>
+            Validators.minLength(<%= field.validation.minLength %>),
+            <%_ } _%>
+            <%_ if (field.validation?.maxLength) { _%>
+            Validators.maxLength(<%= field.validation.maxLength %>),
+            <%_ } _%>
+            <%_ if (field.validation?.min !== undefined) { _%>
+            Validators.min(<%= field.validation.min %>),
+            <%_ } _%>
+            <%_ if (field.validation?.max !== undefined) { _%>
+            Validators.max(<%= field.validation.max %>),
+            <%_ } _%>
+            ]
+            ],
+            <%_ }); _%>
+            });
+            }
+
+            get f() {
+            return this.form.controls;
+            }
+
+            onSubmit(): void {
+            if (this.form.invalid) {
+            this.form.markAllAsTouched();
+            return;
+            }
+
+            this.isSubmitting = true;
+            this.formSubmit.emit(this.form.value);
+            }
+
+            onCancel(): void {
+            this.formCancel.emit();
+            }
+
+            hasError(field: string, errorType: string): boolean {
+            const control = this.f[field];
+            return control?.hasError(errorType) && (control?.dirty || control?.touched);
+            }
+            }
+
+            <%
+function getTypeScriptType(fieldType) {
+  const typeMap = {
+    text: 'string',
+    number: 'number',
+    email: 'string',
+    dropdown: 'string',
+    textarea: 'string',
+    date: 'string',
+    checkbox: 'boolean',
+    radio: 'string',
+    file: 'File | null',
+    password: 'string'
+  };
+  return typeMap[fieldType] || 'string';
+}
+
+function getDefaultValue(field) {
+  switch (field.type) {
+    case 'checkbox': return 'false';
+    case 'number': return 'null';
+    default: return "''";
+  }
+}
+%>

@@ -1,0 +1,128 @@
+import { StyleSheet } from 'react-native';
+
+export const <%= componentName %>Styles = StyleSheet.create({
+container: {
+flex: 1,
+backgroundColor: '#f8fafc',
+},
+contentContainer: {
+padding: 20,
+paddingBottom: 40,
+},
+title: {
+fontSize: 24,
+fontWeight: '600',
+color: '#1a1a2e',
+marginBottom: 24,
+},
+formGroup: {
+marginBottom: 20,
+},
+label: {
+fontSize: 14,
+fontWeight: '500',
+color: '#4a4a6a',
+marginBottom: 8,
+},
+input: {
+backgroundColor: '#ffffff',
+borderWidth: 1,
+borderColor: '#e2e8f0',
+borderRadius: 12,
+paddingHorizontal: 16,
+paddingVertical: 14,
+fontSize: 16,
+color: '#1a1a2e',
+},
+textarea: {
+height: 120,
+textAlignVertical: 'top',
+},
+inputError: {
+borderColor: '#ef4444',
+},
+errorText: {
+fontSize: 12,
+color: '#ef4444',
+marginTop: 6,
+},
+switchContainer: {
+flexDirection: 'row',
+alignItems: 'center',
+justifyContent: 'space-between',
+backgroundColor: '#ffffff',
+paddingHorizontal: 16,
+paddingVertical: 14,
+borderRadius: 12,
+borderWidth: 1,
+borderColor: '#e2e8f0',
+},
+pickerContainer: {
+backgroundColor: '#ffffff',
+borderWidth: 1,
+borderColor: '#e2e8f0',
+borderRadius: 12,
+overflow: 'hidden',
+},
+picker: {
+height: 50,
+},
+radioGroup: {
+flexDirection: 'row',
+flexWrap: 'wrap',
+gap: 12,
+},
+radioOption: {
+flexDirection: 'row',
+alignItems: 'center',
+backgroundColor: '#ffffff',
+paddingHorizontal: 16,
+paddingVertical: 12,
+borderRadius: 8,
+borderWidth: 1,
+borderColor: '#e2e8f0',
+},
+radioOptionSelected: {
+borderColor: '#6366f1',
+backgroundColor: '#f0f0ff',
+},
+radioText: {
+fontSize: 14,
+color: '#4a4a6a',
+marginLeft: 8,
+},
+actions: {
+flexDirection: 'row',
+gap: 12,
+marginTop: 24,
+paddingTop: 20,
+borderTopWidth: 1,
+borderTopColor: '#e2e8f0',
+},
+button: {
+flex: 1,
+paddingVertical: 16,
+borderRadius: 12,
+alignItems: 'center',
+justifyContent: 'center',
+},
+primaryButton: {
+backgroundColor: '#6366f1',
+},
+primaryButtonText: {
+color: '#ffffff',
+fontSize: 16,
+fontWeight: '600',
+},
+secondaryButton: {
+backgroundColor: '#f1f5f9',
+},
+secondaryButtonText: {
+color: '#4a4a6a',
+fontSize: 16,
+fontWeight: '500',
+},
+buttonDisabled: {
+opacity: 0.6,
+},
+});

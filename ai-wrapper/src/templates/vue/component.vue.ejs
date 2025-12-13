@@ -1,0 +1,319 @@
+<template>
+  <form @submit.prevent="onSubmit" :class="['span-form', className]">
+    <h2 class="span-form-title"><%= schema.name.replace(/([A-Z])/g, ' $1').trim() %></h2>
+
+    <div class="span-form-fields">
+<%_ schema.fields.forEach(function(field) { _%>
+      <!-- <%= field.label || field.name %> -->
+      <div class="span-form-group">
+<%_ if (field.type === 'checkbox') { _%>
+        <label class="span-checkbox-label">
+          <input
+            type="checkbox"
+            v-model="formData.<%= field.name %>"
+            class="span-checkbox"
+            :disabled="isLoading || isSubmitting"
+          />
+          <span><%= field.label || field.name %><%= field.required ? ' *' : '' %></span>
+        </label>
+<%_ } else if (field.type === 'dropdown') { _%>
+        <label for="<%= field.name %>" class="span-label">
+          <%= field.label || field.name %><%= field.required ? ' *' : '' %>
+        </label>
+        <select
+          id="<%= field.name %>"
+          v-model="formData.<%= field.name %>"
+          :class="['span-select', { 'span-error': errors.<%= field.name %> }]"
+          :disabled="isLoading || isSubmitting"
+        >
+          <option value="">Select <%= field.label || field.name %></option>
+<%_ (field.options || []).forEach(function(opt) { _%>
+          <option value="<%= typeof opt === 'string' ? opt : opt.value %>">
+            <%= typeof opt === 'string' ? opt : opt.label %>
+          </option>
+<%_ }); _%>
+        </select>
+<%_ } else if (field.type === 'textarea') { _%>
+        <label for="<%= field.name %>" class="span-label">
+          <%= field.label || field.name %><%= field.required ? ' *' : '' %>
+        </label>
+        <textarea
+          id="<%= field.name %>"
+          v-model="formData.<%= field.name %>"
+          placeholder="<%= field.placeholder || '' %>"
+          :class="['span-textarea', { 'span-error': errors.<%= field.name %> }]"
+          :disabled="isLoading || isSubmitting"
+          rows="4"
+        ></textarea>
+<%_ } else if (field.type === 'radio') { _%>
+        <label class="span-label"><%= field.label || field.name %><%= field.required ? ' *' : '' %></label>
+        <div class="span-radio-group">
+<%_ (field.options || []).forEach(function(opt) { _%>
+          <label class="span-radio-label">
+            <input
+              type="radio"
+              v-model="formData.<%= field.name %>"
+              value="<%= typeof opt === 'string' ? opt : opt.value %>"
+              class="span-radio"
+              :disabled="isLoading || isSubmitting"
+            />
+            <span><%= typeof opt === 'string' ? opt : opt.label %></span>
+          </label>
+<%_ }); _%>
+        </div>
+<%_ } else { _%>
+        <label for="<%= field.name %>" class="span-label">
+          <%= field.label || field.name %><%= field.required ? ' *' : '' %>
+        </label>
+        <input
+          type="<%= field.type || 'text' %>"
+          id="<%= field.name %>"
+          v-model="formData.<%= field.name %>"
+          placeholder="<%= field.placeholder || '' %>"
+          :class="['span-input', { 'span-error': errors.<%= field.name %> }]"
+          :disabled="isLoading || isSubmitting"
+        />
+<%_ } _%>
+        <span v-if="errors.<%= field.name %>" class="span-error-message">
+          {{ errors.<%= field.name %> }}
+        </span>
+      </div>
+
+<%_ }); _%>
+    </div>
+
+    <div class="span-form-actions">
+<%_ if ((schema.actions || ['submit']).includes('submit')) { _%>
+      <button
+        type="submit"
+        :disabled="isLoading || isSubmitting"
+        class="span-btn span-btn-primary"
+      >
+        {{ isSubmitting ? 'Submitting...' : 'Submit' }}
+      </button>
+<%_ } _%>
+<%_ if ((schema.actions || []).includes('cancel')) { _%>
+      <button
+        type="button"
+        @click="$emit('cancel')"
+        :disabled="isLoading || isSubmitting"
+        class="span-btn span-btn-secondary"
+      >
+        Cancel
+      </button>
+<%_ } _%>
+    </div>
+  </form>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive } from 'vue';
+
+export interface <%= componentName %>Data {
+<%_ schema.fields.forEach(function(field) { _%>
+  <%= field.name %><%= field.required ? '' : '?' %>: <%= getTypeScriptType(field.type) %>;
+<%_ }); _%>
+}
+
+interface Props {
+  initialData?: Partial<<%= componentName %>Data>;
+  isLoading?: boolean;
+  className?: string;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  initialData: () => ({}),
+  isLoading: false,
+  className: ''
+});
+
+const emit = defineEmits<{
+  submit: [data: <%= componentName %>Data];
+  cancel: [];
+}>();
+
+const formData = reactive<<%= componentName %>Data>({
+<%_ schema.fields.forEach(function(field) { _%>
+<%_ if (field.type === 'checkbox') { _%>
+  <%= field.name %>: props.initialData.<%= field.name %> ?? false,
+<%_ } else if (field.type === 'number') { _%>
+  <%= field.name %>: props.initialData.<%= field.name %> ?? 0,
+<%_ } else { _%>
+  <%= field.name %>: props.initialData.<%= field.name %> ?? '',
+<%_ } _%>
+<%_ }); _%>
+} as <%= componentName %>Data);
+
+const errors = reactive<Record<string, string>>({});
+const isSubmitting = ref(false);
+
+const validate = (): boolean => {
+  // Clear previous errors
+  Object.keys(errors).forEach(key => delete errors[key]);
+  
+<%_ schema.fields.filter(f => f.required).forEach(function(field) { _%>
+  if (!formData.<%= field.name %>) {
+    errors.<%= field.name %> = '<%= field.label || field.name %> is required';
+  }
+<%_ if (field.type === 'email') { _%>
+  if (formData.<%= field.name %> && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.<%= field.name %> as string)) {
+    errors.<%= field.name %> = 'Invalid email address';
+  }
+<%_ } _%>
+<%_ }); _%>
+
+  return Object.keys(errors).length === 0;
+};
+
+const onSubmit = async () => {
+  if (!validate()) return;
+  
+  isSubmitting.value = true;
+  try {
+    emit('submit', { ...formData });
+  } finally {
+    isSubmitting.value = false;
+  }
+};
+</script>
+
+<style scoped>
+.span-form {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 2rem;
+  background: var(--bg-card, #ffffff);
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+.span-form-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-bottom: 1.5rem;
+  color: var(--text-primary, #1a1a2e);
+}
+
+.span-form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.span-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.span-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-secondary, #4a4a6a);
+}
+
+.span-input,
+.span-select,
+.span-textarea {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 8px;
+  font-size: 1rem;
+  transition: all 0.2s ease;
+  background: var(--bg-input, #f8fafc);
+}
+
+.span-input:focus,
+.span-select:focus,
+.span-textarea:focus {
+  outline: none;
+  border-color: var(--primary-color, #6366f1);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+.span-input:disabled,
+.span-select:disabled,
+.span-textarea:disabled {
+  background: var(--bg-disabled, #f1f5f9);
+  cursor: not-allowed;
+}
+
+.span-error {
+  border-color: var(--error-color, #ef4444);
+}
+
+.span-error-message {
+  font-size: 0.75rem;
+  color: var(--error-color, #ef4444);
+}
+
+.span-form-actions {
+  display: flex;
+  gap: 1rem;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border-color, #e2e8f0);
+}
+
+.span-btn {
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: none;
+}
+
+.span-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.span-btn-primary {
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  color: white;
+}
+
+.span-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+}
+
+.span-btn-secondary {
+  background: var(--bg-secondary, #f1f5f9);
+  color: var(--text-secondary, #4a4a6a);
+}
+
+.span-checkbox-label,
+.span-radio-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.span-radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+</style>
+
+<%
+function getTypeScriptType(fieldType) {
+  const typeMap = {
+    text: 'string',
+    number: 'number',
+    email: 'string',
+    dropdown: 'string',
+    textarea: 'string',
+    date: 'string',
+    checkbox: 'boolean',
+    radio: 'string',
+    file: 'File | null',
+    password: 'string'
+  };
+  return typeMap[fieldType] || 'string';
+}
+%>
